@@ -106,19 +106,20 @@ Measured block latency (TP=2 rank-0 shapes, 5 layers):
 
 ## 4. Verified Reference Numbers (GLM-5.3-Flash EXL3-4bpw, 2× DGX Spark)
 
-| Metric (T=0.7 thinking on unless noted) | No drafter | DFlash2 (b8, `fnc7:0.4`) | Best 5L DSpine (`fc15:0.6`) | 8L DSpine (grown, 6k steps) |
-|---|---:|---:|---:|---:|
-| Draft block time | — | 2.92 ms | 3.61 ms | 4.86 ms |
-| Prose C1 (tok/s, t/r) | 34.1 (1.00) | 62.04 (3.32) | 53.96 (2.82) / 52.97 (2.86) | 50.67 (2.77) |
-| Prose C1 T=0 (tok/s, t/r) | — | 63.09 (3.22) | 53.64 (2.77) | 50.29 (2.57) |
-| Structured C1 (tok/s, t/r) | 33.8 (1.00) | 113.24 (7.32) | 142.10 (10.29) | 127.02 (9.60) |
-| Structured C1 T=0 (tok/s) | — | 117.01 (6.97) | 154.60 (10.05) | 147.50 (10.05) |
-| Prose C16 (tok/s per stream) | — | 61.90 | 53.14 | 50.07 |
-| Structured C16 (tok/s per stream) | — | 112.19 | 145.31 | 141.17 |
-| 24-prompt prose panel (tok/s, t/r) | — | 53.30 (2.564) | 46.14 (2.226) | 44.33 (2.220) |
-| Prefill 32K / 131K (tok/s) | 2,097 / 2,022 | 2,062 / 1,990 | 2,073 / 1,992 | — |
+| Metric (T=0.7 thinking on unless noted) | No drafter | DFlash2 b8 (`fnc7:0.4`) | DFlash2 b16 (`fc15:0.6`) | Best 5L DSpine (`fc15:0.6`) | 8L DSpine (grown, 6k steps) |
+|---|---:|---:|---:|---:|---:|
+| Draft block time | — | 2.92 ms | 3.08 ms | 3.61 ms | 4.86 ms |
+| Prose C1 (tok/s, t/r) | 34.1 (1.00) | **62.04** (3.32) | 55.61 (3.32) | 53.96 (2.82) / 52.97 (2.86) | 50.67 (2.77) |
+| Prose C1 T=0 (tok/s, t/r) | — | **63.09** (3.22) | 61.78 (3.40) | 53.64 (2.77) | 50.29 (2.57) |
+| Structured C1 (tok/s, t/r) | 33.8 (1.00) | 113.24 (7.32) | 111.46 (8.64) | **142.10** (10.29) | 127.02 (9.60) |
+| Structured C1 T=0 (tok/s, t/r) | — | 117.01 (6.97) | 121.72 (8.82) | **154.60** (10.05) | 147.50 (10.05) |
+| Prose C16 (tok/s per stream) | — | **61.90** | 56.71 | 53.14 | 50.07 |
+| Structured C16 (tok/s per stream) | — | 112.19 | 111.59 | **145.31** | 141.17 |
+| 24-prompt prose panel (tok/s, t/r) | — | **53.30** (2.564) | 50.14 (2.528) | 46.14 (2.226) | 44.33 (2.220) |
+| Prefill 32K / 131K (tok/s) | 2,097 / 2,022 | 2,062 / 1,990 | — | 2,073 / 1,992 | — |
 
 ### Diagnostic Takeaways from Closed Sweeps
+- **DFlash2 b8 (`fnc7:0.4`) vs DFlash2 b16 (`fc15:0.6`):** Widening an already-trained b8 DFlash2 to b16 without retraining increases structured `t/r` (`7.32 -> 8.64`), but losing noise-aware stopping (`fnc` caps at 7) over-drafts prose (`4.75` vs `~3.0` rows/round -> `62.0 -> 55.6 tok/s`) and still falls short of native b16 DSpine on structured (`111.5` vs `142.1 tok/s`).
 - **Coupled sampling `NOISE` (`0.4..1.0`):** Flat within ±2% on prose; T=0 showed the same 0.84× gap, proving it was draft quality, not sampling.
 - **Stop policy (`fc15:{0.4,0.5,0.6,0.7}`):** Lower threshold raised `t/r` (`2.75 -> 2.88`) but extra drafted rows (`3.36 -> 4.57` × `~4.3 ms/row`) lowered net tok/s (`52.5 -> 48.1`). `fc15:0.6` won.
 - **Anchors (`64` vs `128` at `batch=4`):** No measurable gain in 600-step A/B.
